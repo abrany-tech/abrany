@@ -52,10 +52,13 @@ explains browser uploads, local Git publishing, verification and rollback.
 
 ## Forms
 
-The contact form in `src/pages/contact.astro` uses FormSubmit to deliver enquiries
-to `hello@abrany.com`. The recipient must confirm FormSubmit's activation email
-before delivery is enabled. Keep the form action and submission handler when
-merging future exports. No Cloudflare secret or email DNS change is required.
+The contact form in `src/pages/contact.astro` uses Web3Forms to deliver enquiries
+to the email verified for its form key. Create a form for `hello@abrany.com`,
+verify that address, then set the Cloudflare build variable
+`PUBLIC_WEB3FORMS_ACCESS_KEY` to its public form access key and rebuild.
+Without a key, the submit button stays disabled and the direct email link is
+available. Keep this integration when merging future exports. This is a public
+frontend identifier, not a private email-sending API credential.
 
 The homepage newsletter form still references the original
 `/psapi-internal-v1/altcha/challenge` and `/psapi-internal-v1/forms/submit` APIs.

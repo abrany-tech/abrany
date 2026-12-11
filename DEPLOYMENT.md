@@ -318,7 +318,7 @@ Retries use the current saved build settings.
 | Only one hostname works | Check that both `abrany.com` and `www.abrany.com` remain in `wrangler.jsonc` and the Worker's Custom Domains. |
 | No build starts after pushing | Confirm the commit reached `main`, automatic builds are enabled, the correct repository is connected and any build watch paths include the changed files. |
 | Public site looks unchanged | Compare the production deployment's commit with GitHub `main`, then check the exact changed URL without browser cache. |
-| Contact submissions fail | Confirm the FormSubmit activation email for `hello@abrany.com` and check that an export has not replaced the contact form integration. See section 11. |
+| Contact submissions fail | Check the Web3Forms recipient/key and the `PUBLIC_WEB3FORMS_ACCESS_KEY` build variable, then inspect the provider response. See section 11. |
 | Newsletter subscriptions fail | The newsletter still needs its own backend. See section 11. |
 
 ## 10. Roll back a broken release
@@ -338,20 +338,22 @@ deployment. Cloudflare rollback does not revert external account resources.
 
 ## 11. Contact form and newsletter delivery
 
-The contact form in `src/pages/contact.astro` submits to FormSubmit and sends
-enquiries to **hello@abrany.com**. It supports inline feedback, a honeypot field
-for spam filtering and Reply-To using the visitor's email address. A direct
-email link is also available on the contact page.
+The contact form in `src/pages/contact.astro` uses Web3Forms. Create a form whose
+verified destination is **hello@abrany.com** and copy its form access key. Put
+that value in the Cloudflare build variable `PUBLIC_WEB3FORMS_ACCESS_KEY`, then
+rebuild the site. Web3Forms requires account/email verification before a key can
+be used. This is a public form identifier intended for frontend code; it is not
+a private email-sending API credential.
 
-Before receiving enquiries, open FormSubmit's activation email sent to
-`hello@abrany.com` and confirm the recipient. This one-time confirmation is
-required by the delivery service. Check the junk folder if it is missing.
-After activation, submit a test from the live contact page and verify its arrival
-in the inbox. Provider acceptance alone does not establish inbox delivery.
+The form keeps the current design, uses the visitor's email as Reply-To and
+includes a honeypot field. Without a configured key, submission stays disabled
+and the direct email link remains available. Provider acceptance alone does not
+establish inbox delivery: submit a test and verify its arrival in the mailbox
+before considering the switch complete.
 
-Preserve this contact form integration when exporting new content. If you change
-the recipient in the form action, confirm the new address with FormSubmit too.
-The setup uses no API key and requires no change to iCloud email DNS records.
+Preserve the integration when exporting new content. Changing the destination
+requires a form key tied to the newly verified recipient. No iCloud MX or other
+email DNS change is needed for this integration.
 
 The homepage newsletter form still references these original platform endpoints:
 
@@ -374,5 +376,6 @@ visitors to a mailing list.
 - [Uploading files to GitHub](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository)
 - [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
 - [pnpm installation and frozen lockfiles](https://pnpm.io/cli/install)
-- [FormSubmit AJAX integration](https://formsubmit.co/ajax-documentation)
-- [FormSubmit activation and delivery help](https://formsubmit.co/help)
+- [Web3Forms API reference](https://docs.web3forms.com/getting-started/api-reference)
+- [Web3Forms setup](https://docs.web3forms.com/getting-started/installation)
+- [Web3Forms public form keys](https://docs.web3forms.com/getting-started/faq)

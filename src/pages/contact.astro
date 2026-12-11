@@ -1,5 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+
+// Web3Forms form keys are public identifiers for the verified recipient.
+const accessKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY?.trim() || '';
 ---
 
 <BaseLayout title="Contact | Abrany" description="Contact us today!">
@@ -17,13 +20,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         <div class="lg:pl-6" data-ps="src/pages/contact.astro:lx8n1p">
           <h2 class="text-[25px] leading-[37.5px] font-light text-black" data-ps="src/pages/contact.astro:j8hht9">Contact us</h2>
 
-          <form id="contact-form" action="https://formsubmit.co/hello@abrany.com" method="POST" aria-label="Contact Form" class="mt-[29px] flex flex-col gap-[22px]">
-            <input type="hidden" name="_subject" value="New contact enquiry from Abrany.com" />
-            <input type="hidden" name="_template" value="table" />
-            <input type="hidden" name="_url" value="https://www.abrany.com/contact/" />
+          <form id="contact-form" action="https://api.web3forms.com/submit" method="POST" aria-label="Contact Form" class="mt-[29px] flex flex-col gap-[22px]">
+            <input type="hidden" name="access_key" value={accessKey} />
+            <input type="hidden" name="subject" value="New contact enquiry from Abrany.com" />
+            <input type="hidden" name="from_name" value="Abrany website" />
             <div hidden aria-hidden="true">
               <label for="contact-website">Leave this field empty</label>
-              <input id="contact-website" type="text" name="_honey" tabindex="-1" autocomplete="off" />
+              <input id="contact-website" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" />
             </div>
 
             <div class="grid gap-[22px] sm:grid-cols-2 sm:gap-x-6" data-ps="src/pages/contact.astro:lx8n1o">
@@ -52,13 +55,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             </div>
 
             <div data-ps="src/pages/contact.astro:lx8n1j">
-              <button id="contact-submit" type="submit"
+              <button id="contact-submit" type="submit" disabled={!accessKey}
                 class="inline-flex h-[41px] w-[148px] items-center justify-center rounded-full bg-black text-[16px] text-white hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60" data-ps="src/pages/contact.astro:qxoibz">
                 Submit
               </button>
             </div>
 
-            <p id="contact-status" role="status" aria-live="polite" class="hidden text-[15px] leading-5" data-ps="src/pages/contact.astro:wmga0f"></p>
+            <p id="contact-status" role="status" aria-live="polite" class={accessKey ? 'hidden text-[15px] leading-5' : 'text-[15px] leading-5 text-red-700'} data-ps="src/pages/contact.astro:wmga0f">{!accessKey && 'Please email hello@abrany.com to get in touch.'}</p>
           </form>
           <p class="mt-4 text-[15px] leading-5 text-black">You can also email <a href="mailto:hello@abrany.com" class="underline underline-offset-2">hello@abrany.com</a>.</p>
         </div>
@@ -96,10 +99,16 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       if (!form || !submitBtn || submitBtn.disabled) return;
 
       const data = new FormData(form);
+      const accessKey = String(data.get('access_key') ?? '').trim();
       const firstName = String(data.get('firstName') ?? '').trim();
       const lastName = String(data.get('lastName') ?? '').trim();
       const email = String(data.get('email') ?? '').trim();
       const message = String(data.get('message') ?? '').trim();
+
+      if (!accessKey) {
+        showStatus('Please email hello@abrany.com to get in touch.', 'error');
+        return;
+      }
 
       if (!firstName || !email) {
         showStatus('Please enter your first name and email address.', 'error');
@@ -116,19 +125,16 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       const fallbackMessage = 'Your message could not be sent. Please try again or email hello@abrany.com.';
 
       try {
-        const endpoint = new URL(form.action);
-        endpoint.pathname = `/ajax${endpoint.pathname}`;
-
-        const response = await fetch(endpoint.toString(), {
+        const response = await fetch(form.action, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           signal: controller.signal,
           body: JSON.stringify({
-            _subject: String(data.get('_subject') ?? ''),
-            _template: 'table',
-            _url: String(data.get('_url') ?? ''),
-            _honey: String(data.get('_honey') ?? ''),
-            _replyto: email,
+            access_key: accessKey,
+            subject: String(data.get('subject') ?? ''),
+            from_name: 'Abrany website',
+            ...(data.has('botcheck') ? { botcheck: true } : {}),
+            replyto: email,
             name: `${firstName} ${lastName}`.trim(),
             firstName,
             lastName,
@@ -141,19 +147,13 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         const providerMessage = String(result.message ?? result.error ?? '');
 
         // Keep delivery diagnostics free of the visitor's submitted fields.
-        const accepted = result.success === true || result.success === 'true';
-        const needsActivation = /activat|not\s+active|confirm.*(?:email|address)/i.test(providerMessage);
+        const accepted = result.success === true;
         console.info('Abrany contact delivery', JSON.stringify({
           httpStatus: response.status,
           accepted,
-          activationRequired: needsActivation,
           message: providerMessage,
         }));
 
-        if (needsActivation) {
-          showStatus('Our contact form is awaiting email verification. Please email hello@abrany.com directly.', 'error');
-          return;
-        }
         if (!response.ok || !accepted) {
           throw new Error(fallbackMessage);
         }
