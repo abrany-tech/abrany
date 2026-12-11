@@ -1,5 +1,14 @@
 ---
 // Header from the captured page: logo at left, menu row beside it.
+const normalize = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+const currentPath = normalize(Astro.url.pathname);
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/services', label: 'Services' },
+  { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/insights', label: 'Outlook' },
+];
 ---
 
 <header id="SITE_HEADER" class="mx-auto flex min-h-[122px] w-full max-w-[1020px] flex-wrap items-center gap-y-[10px] px-[20px] py-[24px] md:min-h-0 md:flex-nowrap md:gap-y-0" data-ps="src/components/Navigation.astro:dt8k8a">
@@ -14,13 +23,36 @@
       <path fill="#200055" d="M72.29 45.66c.49.69.78 1.53.78 2.43 0 1-.36 1.9-.94 2.63 1.36.87 2.25 2.38 2.25 4.12 0 2.72-2.18 4.89-4.89 4.89-1.14 0-2.17-.39-3-1.04.01-.01.01-.02.01-.03-.36-.26-.67-.55-.89-.9-.28-.45-.46-.94-.56-1.48s-.15-1.07-.15-1.58V41.38h-4.58V54.7c0 1.57.19 2.89.58 3.96s.88 1.95 1.48 2.66c.59.69 1.23 1.22 1.92 1.6 1.49.99 3.26 1.58 5.18 1.58 2.2 0 4.22-.76 5.83-2.03 2.45-1.88 3.97-4.9 3.76-8.25-.25-4.04-3.07-7.4-6.78-8.56"></path>
     </svg>
   </a>
-  <nav aria-label="Site" class="ml-auto md:ml-[91px]" data-ps="src/components/Navigation.astro:m59h37">
-    <ul class="flex flex-wrap gap-x-[20px] gap-y-[6px] md:gap-x-[32px] lg:flex-nowrap lg:gap-x-[64px]">
-      <li data-ps="src/components/Navigation.astro:2wgnlx"><a href="/" aria-current="page" class="block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] text-secondary" data-ps="src/components/Navigation.astro:kd8n5w">Home</a></li>
-      <li data-ps="src/components/Navigation.astro:2wgnly"><a href="/services" class="block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] text-foreground hover:text-secondary" data-ps="src/components/Navigation.astro:kd8n5v">Services</a></li>
-      <li data-ps="src/components/Navigation.astro:2wgnlz"><a href="/about" class="block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] text-foreground hover:text-secondary" data-ps="src/components/Navigation.astro:kd8n5u">About</a></li>
-      <li data-ps="src/components/Navigation.astro:fy1jfj"><a href="/contact" class="block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] text-foreground hover:text-secondary" data-ps="src/components/Navigation.astro:kd8n5t">Contact</a></li>
-      <li data-ps="src/components/Navigation.astro:fy1jfi"><a href="/insights" class="block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] text-foreground hover:text-secondary" data-ps="src/components/Navigation.astro:kd8n5s">Insights</a></li>
+  <button type="button" id="menu-toggle" class="ml-auto flex h-[44px] w-[44px] flex-col items-center justify-center gap-[6px] md:hidden" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu" data-ps="src/components/Navigation.astro:5ds7">
+    <span class="block h-[2px] w-[24px] bg-foreground" data-ps="src/components/Navigation.astro:i2om6g"></span>
+    <span class="block h-[2px] w-[24px] bg-foreground" data-ps="src/components/Navigation.astro:i2om6h"></span>
+    <span class="block h-[2px] w-[24px] bg-foreground" data-ps="src/components/Navigation.astro:i2om6i"></span>
+  </button>
+  <nav id="site-nav" aria-label="Site" class="hidden w-full md:block md:w-auto md:ml-[91px]" data-ps="src/components/Navigation.astro:m59h37">
+    <ul class="flex flex-col gap-y-[6px] md:flex-row md:flex-wrap md:gap-x-[32px] lg:flex-nowrap lg:gap-x-[64px]">
+      {links.map((link, __psIdx) => {
+        const active = normalize(link.href) === currentPath;
+        return (
+          <li data-ps={`src/components/Navigation.astro:fy1jfb-${__psIdx}`}>
+            <a
+              href={link.href}
+              aria-current={active ? 'page' : undefined}
+              class={`block px-[10px] py-[10px] text-[16px] leading-[28.8px] tracking-[0.8px] ${active ? 'text-secondary' : 'text-foreground hover:text-secondary'}`}
+             data-ps={`src/components/Navigation.astro:kd8n5q-${__psIdx}`}>{link.label}</a>
+          </li>
+        );
+      })}
     </ul>
   </nav>
 </header>
+
+<script>
+  const toggle = document.getElementById('menu-toggle');
+  const nav = document.getElementById('site-nav');
+  toggle?.addEventListener('click', () => {
+    if (!nav || !toggle) return;
+    const open = !nav.classList.toggle('hidden');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  });
+</script>
