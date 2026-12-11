@@ -136,19 +136,32 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             message,
           }),
         });
-        const result = await response.json().catch(() => ({}));
+        const payload = await response.json().catch(() => null);
+        const result = payload && typeof payload === 'object' ? payload : {};
+        const providerMessage = String(result.message ?? result.error ?? '');
 
-        // The provider can return string booleans. Pending email activation
-        // must also remain an error until the recipient has confirmed it.
+        // Keep delivery diagnostics free of the visitor's submitted fields.
         const accepted = result.success === true || result.success === 'true';
-        const needsActivation = /activat|confirm.*(?:email|address)/i.test(String(result.message ?? ''));
-        if (!response.ok || !accepted || needsActivation) {
+        const needsActivation = /activat|not\s+active|confirm.*(?:email|address)/i.test(providerMessage);
+        console.info('Abrany contact delivery', JSON.stringify({
+          httpStatus: response.status,
+          accepted,
+          activationRequired: needsActivation,
+          message: providerMessage,
+        }));
+
+        if (needsActivation) {
+          showStatus('Our contact form is awaiting email verification. Please email hello@abrany.com directly.', 'error');
+          return;
+        }
+        if (!response.ok || !accepted) {
           throw new Error(fallbackMessage);
         }
 
         form.reset();
         showStatus('Thank you! Your message has been submitted.', 'success');
-      } catch {
+      } catch (error) {
+        console.warn('Abrany contact delivery request failed', error instanceof Error ? error.message : 'Unknown request error');
         showStatus(fallbackMessage, 'error');
       } finally {
         window.clearTimeout(timeout);
