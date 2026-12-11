@@ -52,7 +52,12 @@ explains browser uploads, local Git publishing, verification and rollback.
 
 ## Forms
 
-The contact and newsletter forms reference the original
+The contact form in `src/pages/contact.astro` uses FormSubmit to deliver enquiries
+to `hello@abrany.com`. The recipient must confirm FormSubmit's activation email
+before delivery is enabled. Keep the form action and submission handler when
+merging future exports. No Cloudflare secret or email DNS change is required.
+
+The homepage newsletter form still references the original
 `/psapi-internal-v1/altcha/challenge` and `/psapi-internal-v1/forms/submit` APIs.
-Those backends are not included in this repository. Verify or connect a working
-form backend before relying on submissions.
+Those backends are not included in this repository; newsletter subscriptions
+need a separate integration.

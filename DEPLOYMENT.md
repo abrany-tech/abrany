@@ -318,7 +318,8 @@ Retries use the current saved build settings.
 | Only one hostname works | Check that both `abrany.com` and `www.abrany.com` remain in `wrangler.jsonc` and the Worker's Custom Domains. |
 | No build starts after pushing | Confirm the commit reached `main`, automatic builds are enabled, the correct repository is connected and any build watch paths include the changed files. |
 | Public site looks unchanged | Compare the production deployment's commit with GitHub `main`, then check the exact changed URL without browser cache. |
-| Forms display but submissions fail | See section 11; publishing static assets does not provide the original editor's form APIs. |
+| Contact submissions fail | Confirm the FormSubmit activation email for `hello@abrany.com` and check that an export has not replaced the contact form integration. See section 11. |
+| Newsletter subscriptions fail | The newsletter still needs its own backend. See section 11. |
 
 ## 10. Roll back a broken release
 
@@ -335,16 +336,31 @@ The working source baseline when this guide was written was commit
 After subsequent successful releases, prefer the most recent known working
 deployment. Cloudflare rollback does not revert external account resources.
 
-## 11. Existing forms need a backend
+## 11. Contact form and newsletter delivery
 
-The exported contact/newsletter forms reference these platform endpoints:
+The contact form in `src/pages/contact.astro` submits to FormSubmit and sends
+enquiries to **hello@abrany.com**. It supports inline feedback, a honeypot field
+for spam filtering and Reply-To using the visitor's email address. A direct
+email link is also available on the contact page.
+
+Before receiving enquiries, open FormSubmit's activation email sent to
+`hello@abrany.com` and confirm the recipient. This one-time confirmation is
+required by the delivery service. Check the junk folder if it is missing.
+After activation, submit a test from the live contact page and verify its arrival
+in the inbox. Provider acceptance alone does not establish inbox delivery.
+
+Preserve this contact form integration when exporting new content. If you change
+the recipient in the form action, confirm the new address with FormSubmit too.
+The setup uses no API key and requires no change to iCloud email DNS records.
+
+The homepage newsletter form still references these original platform endpoints:
 
 - `/psapi-internal-v1/altcha/challenge`
 - `/psapi-internal-v1/forms/submit`
 
-Those backends are not included in this repository. A successful static
-deployment does not prove that submissions are being received. Verify form
-delivery separately or connect a working form backend.
+Those backends are not included in this repository. Newsletter subscriptions
+require a separate integration; the contact form setup does not subscribe
+visitors to a mailing list.
 
 ## Official references
 
@@ -358,3 +374,5 @@ delivery separately or connect a working form backend.
 - [Uploading files to GitHub](https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository)
 - [GitHub CLI authentication](https://cli.github.com/manual/gh_auth_login)
 - [pnpm installation and frozen lockfiles](https://pnpm.io/cli/install)
+- [FormSubmit AJAX integration](https://formsubmit.co/ajax-documentation)
+- [FormSubmit activation and delivery help](https://formsubmit.co/help)

@@ -17,8 +17,14 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         <div class="lg:pl-6" data-ps="src/pages/contact.astro:lx8n1p">
           <h2 class="text-[25px] leading-[37.5px] font-light text-black" data-ps="src/pages/contact.astro:j8hht9">Contact us</h2>
 
-          <form id="contact-form" aria-label="Contact Form" class="mt-[29px] flex flex-col gap-[22px]">
-            <input type="hidden" name="_formId" value="contact" />
+          <form id="contact-form" action="https://formsubmit.co/hello@abrany.com" method="POST" aria-label="Contact Form" class="mt-[29px] flex flex-col gap-[22px]">
+            <input type="hidden" name="_subject" value="New contact enquiry from Abrany.com" />
+            <input type="hidden" name="_template" value="table" />
+            <input type="hidden" name="_url" value="https://www.abrany.com/contact/" />
+            <div hidden aria-hidden="true">
+              <label for="contact-website">Leave this field empty</label>
+              <input id="contact-website" type="text" name="_honey" tabindex="-1" autocomplete="off" />
+            </div>
 
             <div class="grid gap-[22px] sm:grid-cols-2 sm:gap-x-6" data-ps="src/pages/contact.astro:lx8n1o">
               <div class="flex flex-col" data-ps="src/pages/contact.astro:lx8n1n">
@@ -54,6 +60,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
             <p id="contact-status" role="status" aria-live="polite" class="hidden text-[15px] leading-5" data-ps="src/pages/contact.astro:wmga0f"></p>
           </form>
+          <p class="mt-4 text-[15px] leading-5 text-black">You can also email <a href="mailto:hello@abrany.com" class="underline underline-offset-2">hello@abrany.com</a>.</p>
         </div>
 
         <div class="mt-10 text-[16px] leading-[22.4px] text-foreground lg:mt-0 lg:pt-[4px]" data-ps="src/pages/contact.astro:lx8n1i">
@@ -86,21 +93,42 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!submitBtn) return;
+      if (!form || !submitBtn || submitBtn.disabled) return;
 
-      submitBtn.disabled = true;
       const data = new FormData(form);
       const firstName = String(data.get('firstName') ?? '').trim();
       const lastName = String(data.get('lastName') ?? '').trim();
       const email = String(data.get('email') ?? '').trim();
       const message = String(data.get('message') ?? '').trim();
 
+      if (!firstName || !email) {
+        showStatus('Please enter your first name and email address.', 'error');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending…';
+      form.setAttribute('aria-busy', 'true');
+      showStatus('Sending your message…', 'success');
+
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 20000);
+      const fallbackMessage = 'Your message could not be sent. Please try again or email hello@abrany.com.';
+
       try {
-        const response = await fetch('/psapi-internal-v1/forms/submit', {
+        const endpoint = new URL(form.action);
+        endpoint.pathname = `/ajax${endpoint.pathname}`;
+
+        const response = await fetch(endpoint.toString(), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
-            _formId: 'contact',
+            _subject: String(data.get('_subject') ?? ''),
+            _template: 'table',
+            _url: String(data.get('_url') ?? ''),
+            _honey: String(data.get('_honey') ?? ''),
+            _replyto: email,
             name: `${firstName} ${lastName}`.trim(),
             firstName,
             lastName,
@@ -110,16 +138,23 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         });
         const result = await response.json().catch(() => ({}));
 
-        if (response.ok && result.success) {
-          form.reset();
-          showStatus('Thank you! Your message has been sent.', 'success');
-        } else {
-          throw new Error(result.error || 'Your message could not be sent. Please try again.');
+        // The provider can return string booleans. Pending email activation
+        // must also remain an error until the recipient has confirmed it.
+        const accepted = result.success === true || result.success === 'true';
+        const needsActivation = /activat|confirm.*(?:email|address)/i.test(String(result.message ?? ''));
+        if (!response.ok || !accepted || needsActivation) {
+          throw new Error(fallbackMessage);
         }
-      } catch (err) {
-        showStatus(err instanceof Error ? err.message : 'Your message could not be sent. Please try again.', 'error');
+
+        form.reset();
+        showStatus('Thank you! Your message has been submitted.', 'success');
+      } catch {
+        showStatus(fallbackMessage, 'error');
       } finally {
+        window.clearTimeout(timeout);
         submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit';
+        form.removeAttribute('aria-busy');
       }
     });
   </script>
