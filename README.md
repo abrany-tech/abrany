@@ -1,76 +1,58 @@
 # Abrany
 
-Static Astro website for Abrany.
+Static Astro website deployed from this repository to Cloudflare Workers with
+Static Assets. A push to `main` starts the production build and deployment.
+
+- Website: <https://www.abrany.com>
+- Additional hostname: <https://abrany.com>
+- **Step-by-step publishing instructions: [DEPLOYMENT.md](DEPLOYMENT.md)**
 
 ## Local development
 
-Use Node.js 24 and pnpm 9.10.0. The pnpm version is pinned in `package.json`.
+Use Node.js 24. The package manager is pinned to pnpm 9.10.0 in `package.json`.
+These commands use that version without requiring a global pnpm installation:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev
+npx --yes pnpm@9.10.0 install --frozen-lockfile
+npx --yes pnpm@9.10.0 run dev
 ```
 
-## Cloudflare Pages
+To build and preview the production site:
 
-Connect this repository to a Cloudflare **Pages** project with these settings:
+```sh
+npx --yes pnpm@9.10.0 run build
+npx --yes pnpm@9.10.0 run preview
+```
+
+## Production settings
 
 | Setting | Value |
 | --- | --- |
+| Cloudflare service | Workers Builds, Worker `abrany` |
+| GitHub repository | `abrany-tech/abrany` |
 | Production branch | `main` |
 | Root directory | Repository root |
 | Build command | `pnpm run build` |
-| Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` |
+| Static asset directory | `./dist`, configured in `wrangler.jsonc` |
 | `NODE_VERSION` | `24` |
 | `PNPM_VERSION` | `9.10.0` |
 
-The site defaults to `https://www.abrany.com`. Set the build environment variable
-`SITE_URL` if deploying to a different canonical domain.
-
-The updated lockfile supports Cloudflare's normal frozen dependency installation;
-no custom install command or `SKIP_DEPENDENCY_INSTALL` variable is needed.
-
-To build and preview locally:
-
-```sh
-pnpm run build
-pnpm run preview
-```
-
-Alternatively, upload the contents of `dist` to a Pages Direct Upload project.
-This is a static deployment and does not require the Astro Cloudflare adapter.
-
-The Inter and Libre Baskerville files referenced by the exported styles are bundled
-in `public/_pagesmith/fonts/`, with their licenses, so typography works outside
-the original site builder. They come from the corresponding Fontsource 5.3.0 packages.
-
-## Existing Cloudflare Workers project
-
-The existing `abrany` project uses Workers Builds. It can serve the same static
-site using the explicit asset configuration in `wrangler.jsonc`:
-
-| Setting | Value |
-| --- | --- |
-| Build command | `pnpm run build` |
-| Deploy command | `npx wrangler deploy` |
-
-Cloudflare builds the site once, then uploads the files from `dist`. The explicit
-configuration prevents Wrangler's automatic setup from adding an Astro Cloudflare
-adapter and rebuilding the project for server rendering. Unknown URLs serve the
-exported `404.html` page with a 404 response.
-
-Pages remains an alternative deployment target using the settings above.
+The canonical site URL defaults to `https://www.abrany.com`. Both hostnames are
+configured as Custom Domains in `wrangler.jsonc`. Cloudflare installs dependencies
+automatically; leave `SKIP_DEPENDENCY_INSTALL` unset.
 
 ## Exporting updates from Pagesmith
 
-Pagesmith exports can overwrite the hosting configuration. Preserve `wrangler.jsonc`,
-the static Astro configuration and the bundled fonts when exporting new content.
-Keep `package.json` and `pnpm-lock.yaml` in sync, then verify the frozen dependency
-installation and production build before deploying.
+For content-only updates, merge the exported `src/`, `public/` and `data/` files
+into this repository. Preserve `wrangler.jsonc`, the static `astro.config.mjs`,
+the bundled fonts and the matching `package.json` / `pnpm-lock.yaml` pair. Full
+exports can overwrite these deployment files. The [deployment guide](DEPLOYMENT.md)
+explains browser uploads, local Git publishing, verification and rollback.
 
 ## Forms
 
-The contact and newsletter forms still require the original
+The contact and newsletter forms reference the original
 `/psapi-internal-v1/altcha/challenge` and `/psapi-internal-v1/forms/submit` APIs.
-Those APIs are not part of this repository. Connect a form backend before relying
-on submissions from a standalone deployment.
+Those backends are not included in this repository. Verify or connect a working
+form backend before relying on submissions.
