@@ -35,6 +35,9 @@ const htmlLang = lang ?? Astro.currentLocale ?? SITE.lang;
       noIndex={noIndex}
       canonicalUrl={canonicalUrl}
     />
+    {Astro.url.pathname === '/' && (
+      <meta name="business-profile-verification" content="QpUuVbuSScHxO82ZauZAfDZKIRmCjNKebtDDqOl54xM" />
+    )}
     <!-- Mark JS as enabled immediately -->
     <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
