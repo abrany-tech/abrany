@@ -5,5 +5,15 @@
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  "routes": [
+    {
+      "pattern": "abrany.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.abrany.com",
+      "custom_domain": true
+    }
+  ]
 }
